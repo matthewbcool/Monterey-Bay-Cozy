@@ -355,6 +355,21 @@
         "california-ground-squirrel"
       ],
       "notes": "Requested by Ramero1993. Eight authored rockside placements share one morph-animated draw; alert/forage/scurry poses and authored metre-scale LOD, host-owned terrain/avoidance."
+    },
+    {
+      "id": "grove-habitat",
+      "name": "California poppy and California quail",
+      "category": "Habitat",
+      "status": "library-shared",
+      "sources": [
+        "src/models/habitat/groveWildlife.ts",
+        "src/viewer/mapStudy/pacificGrove.ts"
+      ],
+      "libraryIds": [
+        "california-poppy",
+        "california-quail"
+      ],
+      "notes": "Seeded flowering clump and resting quail. Illustrative placements along the sanctuary trail."
     }
   ],
   "nonAssetSources": [
@@ -433,6 +448,10 @@
     {
       "source": "src/viewer/enhancedWater/surfaceGeometry.ts",
       "reason": "Opt-in camera-local water tessellation; rendering detail with unchanged physical wave and asset scale"
+    },
+    {
+      "source": "src/viewer/mapStudy/groveBlocks.ts",
+      "reason": "Tiled street, storefront and terrain batches"
     }
   ]
 }

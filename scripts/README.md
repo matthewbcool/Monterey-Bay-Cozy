@@ -4,6 +4,7 @@ Run these from the repository root. These tools support authoring and review; th
 
 | Tool | Inputs and output | Notes |
 | --- | --- | --- |
+| `extract-pacific-grove-west.py` | Two OSM XML files and one USGS float TIFF → `pacific-grove-west.json` | [Inputs and rebuild](../docs/pacific-grove-west.md), Python 3 and Pillow |
 | `check-public-release.mjs` | Tracked release files → privacy/credential-pattern diagnostics | Read-only; `npm run check:release`; stage new files first; reports filenames and categories, never matched values |
 | `check-docs.mjs` | Maintained Markdown → local link/heading diagnostics | Read-only; `npm run check:docs`; no network or extra package |
 | `asset-audit.ts` | Current prop catalogue/factories → JSON on stdout | `node --import tsx scripts/asset-audit.ts`; constructs and disposes assets; no renderer; counts are not full scene submissions |

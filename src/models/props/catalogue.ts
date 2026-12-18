@@ -1,3 +1,4 @@
+import { createGroveWildlife } from '../habitat/groveWildlife';
 import {createGroundSquirrel,createSquirrelBatch,animateGroundSquirrel,setGroundSquirrelPose} from '../habitat/ground-squirrel/createGroundSquirrel';
 import {createSurrey,animateSurrey} from './surrey';
 import { createSeaOtter, updateSeaOtter, setSeaOtterPose } from '../habitat/sea-otter/createSeaOtter';
@@ -33,6 +34,8 @@ export const propCollection:PropEntry[]=[
   {id:'dock',name:'Timber dock section',category:'Dockside',description:'A repeatable plank deck with timber pilings, soft rope rails and a mooring cleat.',create:createDock},
   {id:'tackle-box',name:'Coral tackle box',category:'Dockside',description:'A rounded case with a cream lid, carry handle and brass latches.',create:createTackleBox},
   {id:'scuba-rack',name:'Scuba gear rack',category:'Dockside',description:'A dive locker crate with a folded wetsuit, upright tank, mask and fins.',create:createScubaRack},
+  {id:'california-poppy',name:'California poppy',category:'Habitat',description:'Golden cups and divided blue-green leaves in a small flowering clump.',random:true,create:()=>createGroveWildlife('california-poppy')},
+  {id:'california-quail',name:'California quail',category:'Habitat',description:'A resting male with a curled plume, pale throat border and chestnut flanks.',random:true,create:()=>createGroveWildlife('california-quail')},
   {id:'giant-kelp',name:'Giant kelp',category:'Habitat',description:'Monterey Bay\'s forest-forming brown alga: branching holdfast, flexible stipes, a gas bladder at each blade and a surface canopy.',create:()=>createGiantKelp(),random:true},
   {id:'bat-star',name:'Bat star',category:'Habitat',description:'A native Monterey sea star with five broad webbed arms. It clings to surfaces and creeps almost imperceptibly.',create:()=>createBatStar(),random:true},
   {id:'purple-sea-urchin',name:'Purple sea urchin',category:'Habitat',description:'A tiny purple grazer with blunt spines and fine tube feet; real-time surface crawling.',create:()=>createPurpleUrchin(),random:true},

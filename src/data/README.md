@@ -2,6 +2,10 @@
 
 This directory owns cached geographic evidence, validated appearance recipes and provider adapters. The [codebase guide](../../docs/codebase.md) describes consumers and coordinate/time boundaries; [authoring tools](../../scripts/README.md) document extraction and its limits. Data services return snapshots and provenance; viewer modules own their presentation and mesh effects.
 
+## Pacific Grove west
+
+[`pacific-grove-west.json`](pacific-grove-west.json) combines OpenStreetMap ways and USGS elevation samples. See [sources, license and extraction](../../docs/pacific-grove-west.md).
+
 ## Monterey map snapshot
 
 `monterey-map.json` is derived vector data downloaded October 13, 2026 from the official [OpenStreetMap map API](https://wiki.openstreetmap.org/wiki/API_v0.6#Bounding_box:_GET_/api/0.6/map), covering the rectangle and proposed four-point game boundary documented in the root README.

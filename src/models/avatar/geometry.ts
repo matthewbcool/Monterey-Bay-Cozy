@@ -171,6 +171,31 @@ export function buildAvatarGeometry(d: AvatarDesign, gear: AvatarGear = 'none', 
     for (let i = 0; i < 5; i++) { const bx = x + (i / 4 - .5) * .074, by = y + height + .021 + Math.sin(i / 4 * Math.PI) * .007; brow.push([bx, by, faceZ(bx, by) + .007]); }
     tube('brow', brow, .005, hairShade, JOINT.head, 4);
   }
+  if (d.freckles !== 'none') {
+    const color = skin.clone().multiplyScalar(d.freckles === 'light' ? .73 : .46);
+    for (const side of [-1, 1]) {
+      for (const [x,y] of [[.062,1.148],[.088,1.137],[.116,1.149],[.14,1.132],[.169,1.142]]) {
+        patch('freckle',side*x,y,.005,.0045,.009,color,JOINT.head,6);
+      }
+    }
+  }
+  if (!scuba && d.glasses !== 'none') {
+    const round = d.glasses === 'round';
+    const frame = round ? '#754633' : '#24424a';
+    const curve = (v:number) => round ? v : Math.sign(v)*Math.sqrt(Math.abs(v));
+    for (const side of [-1,1]) {
+      const rim:Point[]=[];
+      for (let i=0;i<=16;i++) {
+        const angle=i*Math.PI/8;
+        const x=side*(.095+.077*curve(Math.cos(angle)));
+        const y=1.218+(round?.075:.065)*curve(Math.sin(angle));
+        rim.push([x,y,faceZ(x,y)+.027]);
+      }
+      tube('spectacle-rim',rim,.0075,frame,JOINT.head,4);
+      tube('spectacle-arm',[rim[0],[side*.236,1.211,.136],[side*.266,1.197,.012]],.006,frame,JOINT.head,4);
+    }
+    tube('spectacle-bridge',[[-.018,1.218,.258],[0,1.226,.26],[.018,1.218,.258]],.006,frame,JOINT.head,4);
+  }
   const mouth: Point[] = [];
   for (let i = 0; i < 9; i++) { const x = (i / 8 - .5) * .095, y = 1.101 + (x / .0475) ** 2 * .022; mouth.push([x, y, faceZ(x, y) + .008]); }
   if (d.mouthStyle === 'grin') patch('grin', 0, 1.111, .043, .018, .007, ink, JOINT.head, 12);

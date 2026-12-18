@@ -1,5 +1,7 @@
 import {createGymSquirrels} from './testingGym/squirrels';
 import {addPierApron} from './testingGym/pierApron';
+import { createPacificGrove } from './mapStudy/pacificGrove';
+import { groveHeight, groveWalkEdge, inGrove } from './mapStudy/groveTerrain';
 import { createCaledoniaArea, inCaledonia, caledoniaHeight } from './mapStudy/caledonia';
 import { createGymSeafloor, SEAFLOOR } from './testingGym/seafloor';
 import { GROUND_KIND, pathStyle } from './testingGym/pathStyle';
@@ -269,20 +271,23 @@ export function createTestingGym(options: { whaleSightingRoll?: number } = {}) {
   for (const patch of kelpCanopy(coast, land)) mesh(foam, 'Kelp canopy patch · artistic placement', surface(patch, GYM_WATER_LEVEL - .08), mat('#4a4a2c'));
   // The shared water shader supplies moving flecks; only the mapped shoreline needs geometry.
   root.add(finishStaticAsset(foam, 'gym-shore-water', [1,1,1], { rim: false, doubleSided: true }));
-  const waterfront=createWaterfrontArea(),museum=createMuseumArea(),caledonia=createCaledoniaArea();
+  const grove=createPacificGrove(),waterfront=createWaterfrontArea(),museum=createMuseumArea(),caledonia=createCaledoniaArea();
   const coastalLife=createCoastalLife(swim.swimGroundHeight,GYM_WATER_LEVEL);
   // Wildlife owns its animation and distance interest separately from the static park budget.
   const gulls=createGymGulls({groundHeight:accessHeight,surfaceY:GYM_WATER_LEVEL,isWater:coastalIsWater,
     canLandAt:(x,z)=>!coastalIsWater(x,z)&&canStandAt(x,z,bounds,colliders,.65)});
-  const flightObstacles=[...colliders.filter(c=>c.kind==='box').map(c=>Object.assign(c,{top:c.top??groundHeight((c.minX+c.maxX)/2,(c.minZ+c.maxZ)/2)+.6})),...waterfront.flightObstacles,...caledonia.flightObstacles,museum.flightObstacle];
-  colliders.push(...waterfront.colliders,...museum.colliders,...caledonia.colliders);
-  bounds.minX=-430;bounds.maxX=1500;bounds.maxZ=900;
-  bounds.walkable=[...WATERFRONT.coast.map(p=>[p[0],p[1]] as GymPoint).reverse(),...coast,[-140,-135],[-140,15],[-240,15],[-240,90],[-430,90],[-430,450],[-140,450],[-140,900]];
+  const flightObstacles=[...colliders.filter(c=>c.kind==='box').map(c=>Object.assign(c,{top:c.top??groundHeight((c.minX+c.maxX)/2,(c.minZ+c.maxZ)/2)+.6})),...grove.flightObstacles,...waterfront.flightObstacles,...caledonia.flightObstacles,museum.flightObstacle];
+  for(const district of [grove,waterfront,caledonia]) {
+    for(const solid of district.colliders) if(solid.kind==='box') solid.fixed=true;
+  }
+  colliders.push(...grove.colliders,...waterfront.colliders,...museum.colliders,...caledonia.colliders);
+  bounds.minX=-1450;bounds.minZ=-240;bounds.maxX=1500;bounds.maxZ=900;
+  bounds.walkable=[...WATERFRONT.coast.map(p=>[p[0],p[1]] as GymPoint).reverse(),...coast,[-140,-135],[-140,15],[-240,15],[-240,90],[-430,90],...groveWalkEdge,[-145,900]];
   const otterSuit=asset(createOtterManSuit(),28,-31,.04,Math.PI*.2);
   interaction('otter-man-suit','Put on Otter Man','An otter-inspired exploration suit. Space lifts off, C descends, Shift boosts. Return to the station to remove it.',26,-34,'suit',2.8).object=otterSuit;
-  const flightWater=(x:number,z:number)=>inCaledonia(x,z)||inWaterfront(x,z)||insidePolygon(x,z,land)?undefined:GYM_WATER_LEVEL;
-  const flightFloor=(x:number,z:number)=>inCaledonia(x,z)?caledoniaHeight(x,z):inWaterfront(x,z)?waterfront.floorAt(x,z):insidePolygon(x,z,land)?accessHeight(x,z):Math.max(swim.swimGroundHeight(x,z),reef.rockTop(x,z));
-  const flightBounds={minX:-430,maxX:1500,minZ:-230,maxZ:900};
+  const flightWater=(x:number,z:number)=>inGrove(x,z)||inCaledonia(x,z)||inWaterfront(x,z)||insidePolygon(x,z,land)?undefined:GYM_WATER_LEVEL;
+  const flightFloor=(x:number,z:number)=>inGrove(x,z)?groveHeight(x,z):inCaledonia(x,z)?caledoniaHeight(x,z):inWaterfront(x,z)?waterfront.floorAt(x,z):insidePolygon(x,z,land)?accessHeight(x,z):Math.max(swim.swimGroundHeight(x,z),reef.rockTop(x,z));
+  const flightBounds={minX:-1450,maxX:1500,minZ:-240,maxZ:900};
   // Spawn is an invariant; authored object changes must not silently trap a newly loaded avatar.
   const squirrels=createGymSquirrels(accessHeight,bounds,colliders);
   if (!canStandAt(spawn.x, spawn.z, bounds, colliders)) throw new Error('Testing Gym spawn overlaps a collider');
@@ -301,19 +306,19 @@ export function createTestingGym(options: { whaleSightingRoll?: number } = {}) {
   const butterflies=createGymButterflies(groundHeight,butterflyStatue.position);root.add(butterflies.root);
   let disposed = false;
   return {
-    poolGate,seafloor,reef,whalePod,butterflies,gulls,caledonia,waterfront,coastalLife,museum,otterSuit,flightObstacles,flightFloor,flightWater,flightBounds,
+    poolGate,seafloor,reef,whalePod,butterflies,gulls,grove,caledonia,waterfront,coastalLife,museum,otterSuit,flightObstacles,flightFloor,flightWater,flightBounds,
     diveBoat: { root: diveBoat, visual: diveVisual, rack, deckPoint, vessel: diveVessel, stand: DIVE_BOAT.stand, ladderRadius: DIVE_BOAT.ladderRadius,
       get yaw() { return diveBoat.rotation.y; },
       /** Water-level points beside the (possibly driven) boat, in world metres. */
       ladderPoint: (out: Vector3) => { diveBoat.updateMatrixWorld(); return diveBoat.localToWorld(out.set(...DIVE_BOAT.ladder)); },
       entryPoint: (out: Vector3) => { diveBoat.updateMatrixWorld(); return diveBoat.localToWorld(out.set(...DIVE_BOAT.entry)); },
-      boarding: new Vector3(boardAt[0], accessHeight(boardAt[0], boardAt[1]) + GYM_GROUND_CLEARANCE, boardAt[1]) }, root, spawn, bounds, colliders, interactions, statues, ...swim, groundHeight: (x:number,z:number)=>museum.floorAt(x,z)??(inCaledonia(x,z)?caledoniaHeight(x,z):inWaterfront(x,z)?waterfront.floorAt(x,z):accessHeight(x,z)), terrainHeight: (x:number,z:number)=>inCaledonia(x,z)?caledoniaHeight(x,z):inWaterfront(x,z)?waterfrontHeight(x,z):groundHeight(x,z), swimGroundHeight: (x: number, z: number) => museum.floorAt(x,z)??(inCaledonia(x,z)?caledoniaHeight(x,z):inWaterfront(x,z)?waterfront.floorAt(x,z):Math.max(swim.swimGroundHeight(x, z), reef.rockTop(x, z))),
+      boarding: new Vector3(boardAt[0], accessHeight(boardAt[0], boardAt[1]) + GYM_GROUND_CLEARANCE, boardAt[1]) }, root, spawn, bounds, colliders, interactions, statues, ...swim, groundHeight: (x:number,z:number)=>museum.floorAt(x,z)??(inGrove(x,z)?groveHeight(x,z):inCaledonia(x,z)?caledoniaHeight(x,z):inWaterfront(x,z)?waterfront.floorAt(x,z):accessHeight(x,z)), terrainHeight: (x:number,z:number)=>inGrove(x,z)?groveHeight(x,z):inCaledonia(x,z)?caledoniaHeight(x,z):inWaterfront(x,z)?waterfrontHeight(x,z):groundHeight(x,z), swimGroundHeight: (x: number, z: number) => museum.floorAt(x,z)??(inGrove(x,z)?groveHeight(x,z):inCaledonia(x,z)?caledoniaHeight(x,z):inWaterfront(x,z)?waterfront.floorAt(x,z):Math.max(swim.swimGroundHeight(x, z), reef.rockTop(x, z))),
     squirrels, geography: GYM_GEOGRAPHY, boat, dock, water, vessel, targets: { rod, tackle },
     setRodEquipped(equipped: boolean) { const i = colliders.indexOf(rodCollider); if (equipped && i >= 0) colliders.splice(i, 1); else if (!equipped && i < 0) colliders.push(rodCollider); },
     update(time: number) { if (!disposed && Number.isFinite(time)) { water.update(time); butterflies.update(time); vessel.syncSurface(time); diveVessel.syncSurface(time); syncHulls();
       // The shader draws one wake: give it to whichever boat is moving faster.
       const wake = Math.abs(diveVessel.speed) > Math.abs(vessel.speed) ? diveVessel : vessel;
       water.setWake(wake.root.position.x-water.root.position.x,wake.root.position.z-water.root.position.z,wake.heading,wake.speed); } },
-    dispose() { if (disposed) return; disposed = true; squirrels.dispose(); butterflies.dispose(); gulls.dispose(); seafloor.dispose(); reef.dispose(); whalePod.dispose(); coastalLife.dispose(); waterfront.dispose(); caledonia.dispose(); museum.dispose(); water.dispose(); root.traverse(object => { if (object instanceof InstancedMesh) object.dispose(); }); disposeObject(root); },
+    dispose() { if (disposed) return; disposed = true; squirrels.dispose(); butterflies.dispose(); gulls.dispose(); seafloor.dispose(); reef.dispose(); whalePod.dispose(); coastalLife.dispose(); waterfront.dispose(); grove.dispose(); caledonia.dispose(); museum.dispose(); water.dispose(); root.traverse(object => { if (object instanceof InstancedMesh) object.dispose(); }); disposeObject(root); },
   };
 }

@@ -1,10 +1,10 @@
 import { Material, Mesh, MeshToonMaterial, Object3D, Vector3, Color, type Texture } from 'three';
 import { MeshBasicNodeMaterial, MeshToonNodeMaterial, NodeMaterial } from 'three/webgpu';
-import { attribute, cameraPosition, cos, dot, float, mix, normalView, normalWorld, positionViewDirection, positionWorld, materialColor, sin, smoothstep, texture, uniform, vec2 } from 'three/tsl';
+import { attribute, cameraPosition, dot, float, mix, normalView, normalWorld, positionViewDirection, positionWorld, materialColor, smoothstep, uniform, vec2 } from 'three/tsl';
 import { STYLE } from '../models/shared/style';
 import { paintedFishLight } from '../models/shared/fish/paintedLight';
 import { stabilizeToonLighting } from './toonLighting';
-import { createCausticTexture } from './openSea/caustics';
+import { createCausticTexture, movingCaustics } from './openSea/caustics';
 
 /**
  * WebGPU-path style layers (TSL). Model factories still emit plain MeshToonMaterial; the viewer
@@ -59,16 +59,8 @@ export function rimNode(environment: NodeStyleEnvironment = RIM) {
 export function causticNode(environment: NodeStyleEnvironment = RIM) {
   if(environment.waterLighting)return environment.waterLighting.caustics(positionWorld,normalWorld);
   const c = environment.caustics; c.map ??= createCausticTexture();
-  const p = positionWorld, depth = c.level.sub(p.y), t = c.time.mul(.16);
-  // Light refracted at the surface lands offset with depth, so the pattern drifts across layers.
-  const q = vec2(p.x.add(depth.mul(.19)), p.z.add(depth.mul(.36))).mul(.17);
-  const warp = vec2(sin(q.y.mul(7).add(t)), cos(q.x.mul(6).sub(t.mul(.8)))).mul(.035);
-  const a = texture(c.map, q.add(warp).add(vec2(t.mul(.018), t.mul(-.024)))).r;
-  const b = texture(c.map, q.mul(1.16).sub(warp).add(vec2(.31, .59)).add(vec2(t.mul(-.021), t.mul(.015)))).r;
-  const focus = sin(q.x.mul(4.3).add(q.y.mul(3.1)).add(t.mul(.25))).mul(.18).add(.82);
-  // One web only: the second sample modulates brightness along it instead of adding a second,
-  // offset network of lines (which read as a doubled layer on large flat seabed).
-  const light = a.mul(b.mul(.45).add(.55)).mul(focus);
+  const p = positionWorld, depth = c.level.sub(p.y);
+  const light = movingCaustics(c.map,vec2(p.x.add(depth.mul(.19)),p.z.add(depth.mul(.36))),c.time);
   const under = smoothstep(float(.05), float(.5), depth), fade = depth.max(0).mul(-.14).exp();
   // Light falls from above: floors and tops carry the pattern; sides of fish, kelp and rock get a trace.
   const facing = smoothstep(float(-.1), float(.8), normalWorld.y).mul(.9).add(.1);

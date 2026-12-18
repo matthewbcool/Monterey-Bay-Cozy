@@ -19,6 +19,7 @@ With the shared development preview running at `http://127.0.0.1:5191/` and Chro
 
 | Change | Contract tests / browser entry points |
 | --- | --- |
+| West district, creator and habitat | `pacific-grove.test.ts`, `avatar-model.test.ts`, `grove-browser.mjs` for both backends, destinations, appearance and object LOD captures |
 | Gym loading / performance panel | `frame-metrics.test.ts`; `gym-diagnostics-browser.mjs` (delayed imports, first frame, both backends, keyboard/touch, tab switching and failed loading) |
 | Catalog coverage and furniture | `asset-inventory.test.ts`, `asset-contract.test.ts`, `lod.test.ts`; `asset-inventory-browser.mjs` checks categorized selection, all six additions/LODs and Gym café on both backends |
 | Caledonia district | `caledonia.test.ts`, `caledonia-meals.test.ts`, `caledonia-playgrounds.test.ts`; `caledonia-browser.mjs` (whole-park gates, ground seams, photo-informed building/playgrounds, destination/deep link/reset, both backends and touch) |

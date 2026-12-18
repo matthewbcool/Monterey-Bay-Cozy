@@ -1,9 +1,9 @@
 import {Color,DirectionalLight,Group,Mesh,Object3D,PlaneGeometry,Vector3} from 'three';
 import {MeshBasicNodeMaterial,NodeMaterial} from 'three/webgpu';
-import {abs,cameraPosition,cos,exp,float,Fn,If,max,min,mix,normalLocal,normalWorld,output,positionWorld,pow,select,shadow,sin,smoothstep,texture,uniform,vec2,vec3,vec4} from 'three/tsl';
+import {abs,cameraPosition,exp,float,Fn,If,max,min,mix,normalLocal,normalWorld,output,positionWorld,pow,select,shadow,sin,smoothstep,uniform,vec2,vec3,vec4} from 'three/tsl';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {STYLE} from '../../models/shared/style';
-import {createCausticTexture} from './caustics';
+import {createCausticTexture,movingCaustics} from './caustics';
 // TSL's overloaded node expression types cannot express all vector/scalar arithmetic here.
 type N=any;
 export const TANK_WATER_BUDGET={triangles:12,draws:1,textureBytes:256*256*4};
@@ -25,14 +25,7 @@ export function createTankWater(width:number,height:number,depth:number){
   const deep=uniform(new Color('#071d38')),upper=uniform(new Color('#105778'));
   const lightColor=uniform(STYLE.sky.color.clone().lerp(STYLE.sun.color,.25));
   function caustic(p:N):N{
-    const t=time.mul(.16).mul(chop),q=p.mul(.17);
-    const warp=vec2(sin(q.y.mul(7).add(t)),cos(q.x.mul(6).sub(t.mul(.8)))).mul(.035).mul(chop);
-    const a=texture(field,q.add(warp).add(vec2(t.mul(.018),t.mul(-.024)))).r;
-    const b=texture(field,q.mul(1.16).sub(warp).add(vec2(.31,.59)).add(vec2(t.mul(-.021),t.mul(.015)))).r;
-    const focus=sin(q.x.mul(4.3).add(q.y.mul(3.1)).add(t.mul(.25))).mul(.18).add(.82);
-    // A single web: the second sample varies its brightness, never adds crossing lines.
-    // This matches the reef response without changing its separate weather controls.
-    return a.mul(b.mul(.45).add(.55)).mul(focus).mul(strength);
+    return movingCaustics(field,p,time,chop).mul(strength);
   }
   function pathLength(p:N):N{
     const delta=p.sub(cameraPosition);

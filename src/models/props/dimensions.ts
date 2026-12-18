@@ -10,6 +10,8 @@ import { GULL } from '../habitat/western-gull/definition';
  * Source builders may use design-space proportions; finishing bakes this conversion.
  */
 export const PROP_SCALE = {
+  'california-poppy':[1,1,1],
+  'california-quail':[1,1,1],
   'california-ground-squirrel':[1,1,1],
   'pedal-surrey':[1,1,1],
   'southern-sea-otter': [1,1,1],
@@ -45,6 +47,8 @@ export const PROP_SCALE = {
 } as const;
 export const DOCK_DECK_METRES=.73*PROP_SCALE.dock[1];
 export const PROP_BUDGETS = {
+  'california-poppy':{triangles:500,drawCalls:1},
+  'california-quail':{triangles:900,drawCalls:1},
   'california-ground-squirrel':{triangles:SQUIRREL.budget.near,drawCalls:1},
   'pedal-surrey':{triangles:3000,drawCalls:6},
   'southern-sea-otter': {triangles:SEA_OTTER.budget.near,drawCalls:1},
@@ -80,6 +84,8 @@ export const PROP_BUDGETS = {
 } as const;
 export type PropId=keyof typeof PROP_SCALE;
 export const SIZE_REFERENCES = {
+  'california-poppy':{label:'Approx. 30 cm flowering clump',basis:'Provisional ornamental planting. California poppy, Eschscholzia californica.',url:'https://plants.sc.egov.usda.gov/DocumentLibrary/plantguide/pdf/pg_esca2.pdf'},
+  'california-quail':{label:'24–27 cm adult length',basis:'Cornell Lab, California Quail. Adult male plumage and authored resting pose.',url:'https://www.allaboutbirds.org/guide/California_Quail/id'},
   'california-ground-squirrel':{label:'35.6–50.8 cm total adult length · 43 cm specimen',basis:SQUIRREL.sizeBasis,url:SQUIRREL.source},
   'pedal-surrey':{label:'2.26 m long · 1.52 m canopy · provisional',basis:'Estimated from supplied front and oblique photographs, not a manufacturer measurement.',url:null},
   'southern-sea-otter': {label:'1.00–1.50 m adult range · 1.20 m specimen',basis:SEA_OTTER.sizeBasis,url:SEA_OTTER.source},

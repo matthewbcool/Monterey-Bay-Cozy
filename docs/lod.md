@@ -72,3 +72,8 @@ Historical High-tier screenshots and measurements remain in dated artifact folde
 ## Optional water patch
 
 [Enhanced Gym water](graphics-quality.md) retains the coastline mesh and adds a 16 m camera-local patch in the same draw. Its authored Near/Mid/Far family shares the same 12.5 cm grid to keep the wave intersection stable. Only its origin uniform moves; no geometry uploads or buoyancy changes occur. This opt-in rendering budget is separate from asset triangles and is absent in Balanced.
+
+
+## Pacific Grove district tiles
+
+The [west district](pacific-grove-west.md) sets `mesh.userData.lodFeatureDiameter` to 17 metres. Auto LOD measures that representative building size against distance to the tile bounding sphere. Frustum tests still use the entire tile. The same vertex buffers serve three index sets, so a level change never re-uploads vertex paint or changes the walking surface. Other meshes retain the usual projected diameter policy.

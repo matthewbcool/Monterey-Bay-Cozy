@@ -2,6 +2,8 @@
 
 Start with the [current feature overview and asset register](../README.md), then the [codebase guide](codebase.md) for source ownership, runtime flow and maintenance. [Contributor workflow](../CONTRIBUTING.md) and [agent instructions](../AGENTS.md) identify the canonical checkout, shared preview and branch.
 
+See [Downtown Pacific Grove and Monarch Grove Sanctuary](pacific-grove-west.md) for the west district cache, field references, screenshots and costs.
+
 ## Find the right source
 
 | Area | Maintainer entry point |
