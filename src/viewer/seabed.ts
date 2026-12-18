@@ -1,7 +1,8 @@
 import {BufferGeometry,Color,DodecahedronGeometry,DoubleSide,Float32BufferAttribute,Group,InstancedMesh,Mesh,MeshBasicMaterial,Object3D,PlaneGeometry} from 'three';
 import {MeshBasicNodeMaterial} from 'three/webgpu';
-import {abs,cameraPosition,distance,exp,float,Fn,max,positionWorld,pow,select,sin,uniform,vec2,vec4} from 'three/tsl';
+import {cameraPosition,distance,exp,float,Fn,positionWorld,pow,select,uniform,vec4} from 'three/tsl';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {createCausticTexture,movingCaustics} from './openSea/caustics';
 import {HARBOR_SIZE,seabedDepth} from './bathymetry';
 import {createToonMaterial} from '../models/shared/style';
 import {createGiantKelp} from '../models/habitat/giantKelp';
@@ -41,11 +42,10 @@ export function createSeabed(){
  // Refracted light on the shelf: TSL, so it renders on both WebGPU and the WebGL 2 backend.
  const causticTime=uniform(0),causticVisibility=uniform(14);
  const causticMaterial=new MeshBasicNodeMaterial({name:'seabed-caustics',transparent:true,depthWrite:false,fog:false});
+ const field=createCausticTexture();
+ causticMaterial.addEventListener('dispose',()=>field.dispose());
  causticMaterial.colorNode=Fn(()=>{
-  const world=positionWorld,t=causticTime.mul(.23),q=world.xz.mul(2.2);
-  const p=q.add(vec2(sin(q.y.mul(.83).add(t)),sin(q.x.mul(.74).sub(t))).mul(.65));
-  const a=sin(p.x.add(t)).add(sin(p.y.mul(1.14).sub(t.mul(.8)))),b=sin(p.x.mul(.73).sub(p.y.mul(.82)).sub(t.mul(.6))).add(sin(p.y.mul(.9).add(t)));
-  const light=pow(max(0,float(1).sub(abs(a).mul(.62))),15).add(pow(max(0,float(1).sub(abs(b).mul(.62))),15).mul(.5));
+  const world=positionWorld, light=movingCaustics(field,world.xz,causticTime);
   const haze=exp(pow(distance(cameraPosition,world).mul(1.35).div(causticVisibility),2).negate());
   const fade=exp(world.y.mul(.17)).mul(select(cameraPosition.y.lessThan(0),haze,float(1)));
   return vec4(.62,.87,.75,light.mul(.16).mul(fade));

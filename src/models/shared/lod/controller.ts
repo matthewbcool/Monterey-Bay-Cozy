@@ -78,7 +78,12 @@ export function createLodController() {
         // Distance to the front of a conservative sphere avoids undersampling close oblique views.
         center.applyMatrix4(camera.matrixWorldInverse);
         const distance = Math.max(camera.near, -center.z - radius);
-        pixels = Math.max(pixels, radius * 2 * focal / distance);
+        // Street tiles keep conservative bounds for culling. Their windows and
+        // cornices should switch at building scale, independent of tile size.
+        const feature = e.mesh.userData.lodFeatureDiameter;
+        const projected = feature === undefined ? 2 * radius / distance
+          : feature * Math.max(scale.x, scale.y, scale.z) / Math.max(camera.near, center.length() - radius);
+        pixels = Math.max(pixels, projected * focal);
       };
       if (e.mesh instanceof InstancedMesh) for (let i = 0; i < e.mesh.count; i++) { e.mesh.getMatrixAt(i, matrix); matrix.premultiply(e.mesh.matrixWorld); measure(matrix); }
       else measure(e.mesh.matrixWorld);
@@ -93,8 +98,16 @@ export function createLodController() {
     let bytes = 0, meshes = 0; const geometries = new Set<unknown>();
     // Memory includes inactive caught/alive batches, unlike visible draw/triangle counters.
     root.traverse(o => { if (!(o instanceof Mesh)) return;
-      for (const g of Object.values(entries.get(o)?.levels ?? { near: o.geometry }))
-        if (!geometries.has(g)) { geometries.add(g); bytes += geometryBytes(g); }
+      const near = entries.get(o)?.levels.near ?? o.geometry;
+      for (const g of Object.values(entries.get(o)?.levels ?? { near }) as BufferGeometry[]) {
+        if (geometries.has(g)) continue;
+        geometries.add(g);
+        // An index-only level reuses the entire Near vertex stream. Retain the
+        // conservative full allocation budget for independently authored meshes.
+        const indexOnly = g !== near && g.index && !Object.keys(g.morphAttributes).length &&
+          Object.entries(g.attributes).every(([key, a]) => near.attributes[key] === a);
+        bytes += indexOnly ? g.index!.array.byteLength : geometryBytes(g);
+      }
     });
     root.traverseVisible(o => { if (!(o instanceof Mesh)) return;
       const entry = entries.get(o), instances = o instanceof InstancedMesh ? o.count : 1; if (!instances) return; meshes++;

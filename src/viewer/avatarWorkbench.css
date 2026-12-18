@@ -85,3 +85,16 @@ body[data-avatar-view] .asset-tabs{background:#244f48f2;border-color:#86ab943d}b
 
 /* Suit shares the existing touch controls; no extra overlay over the world. */
 .gym-layout.is-flying-suit #gym-dive{display:block}.gym-layout.is-flying-suit #gym-suit-return{display:block}.gym-layout.is-flying-suit #gym-emote-toggle{display:none}
+
+.av-swatches input[type="color"] {
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid #73958c;
+  background: #fffdf5;
+  cursor: pointer;
+}
+.av-swatches input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.av-swatches input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 5px; }
+#avatar-portrait { margin-bottom: 14px; }

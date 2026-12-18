@@ -11,6 +11,8 @@ export interface AvatarDesign {
   hairStyle: 'crop' | 'bob' | 'sweep' | 'curls' | 'bun';
   eyeStyle: 'round' | 'almond' | 'sleepy';
   mouthStyle: 'smile' | 'grin';
+  glasses: 'none' | 'round' | 'square';
+  freckles: 'none' | 'light' | 'bold';
   faceLines: 'none' | 'soft' | 'defined';
   topStyle: 'tee' | 'hoodie' | 'vest';
   topColor: string;
@@ -28,6 +30,8 @@ export const AVATAR_OPTIONS = {
   hairStyle: ['crop', 'bob', 'sweep', 'curls', 'bun'],
   eyeStyle: ['round', 'almond', 'sleepy'],
   mouthStyle: ['smile', 'grin'],
+  glasses: ['none','round','square'],
+  freckles: ['none','light','bold'],
   faceLines: ['none', 'soft', 'defined'],
   topStyle: ['tee', 'hoodie', 'vest'],
   bottomStyle: ['shorts', 'trousers', 'skirt'],
@@ -41,7 +45,7 @@ export const AVATAR_OPTIONS = {
 
 export const DEFAULT_AVATAR_DESIGN: Readonly<AvatarDesign> = Object.freeze({
   name: 'Bay explorer', heightMeters: AVATAR_SIZE_LIMITS.heightMeters.default, bodyBuild: AVATAR_SIZE_LIMITS.bodyBuild.default, skinTone: '#e8b58a', hairColor: '#53392c', eyeColor: '#337b82',
-  hairStyle: 'sweep', eyeStyle: 'round', mouthStyle: 'smile', faceLines: 'none', topStyle: 'tee', topColor: '#2c8d91',
+  hairStyle: 'sweep', eyeStyle: 'round', mouthStyle: 'smile', glasses: 'none', freckles: 'none', faceLines: 'none', topStyle: 'tee', topColor: '#2c8d91',
   bottomStyle: 'shorts', bottomColor: '#3d596c', shoeColor: '#f3dfb9',
 });
 
@@ -54,7 +58,7 @@ export function normalizeAvatarDesign(input: unknown): AvatarDesign {
     const color = value[key];
     if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) result[key] = color.toLowerCase();
   }
-  for (const key of ['hairStyle', 'eyeStyle', 'mouthStyle', 'faceLines', 'topStyle', 'bottomStyle'] as const) {
+  for (const key of ['hairStyle', 'eyeStyle', 'mouthStyle', 'glasses', 'freckles', 'faceLines', 'topStyle', 'bottomStyle'] as const) {
     if ((AVATAR_OPTIONS[key] as readonly unknown[]).includes(value[key])) Object.assign(result, { [key]: value[key] });
   }
   for (const key of ['heightMeters', 'bodyBuild'] as const) {

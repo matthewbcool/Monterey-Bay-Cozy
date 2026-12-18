@@ -25,6 +25,21 @@ test('Avatar recipes serialize appearance independently from outfits and reject 
   const changed=normalizeAvatarDesign({...design,topStyle:'hoodie',topColor:'#112233'});assert.equal(changed.skinTone,design.skinTone);assert.equal(changed.hairStyle,design.hairStyle);assert.equal(changed.eyeColor,design.eyeColor);
 });
 
+test('Legacy faces default to no accessories and all new pairs fit the skinned budget',()=>{
+  const {glasses,freckles,...legacy}=DEFAULT_AVATAR_DESIGN;
+  assert.equal(glasses,'none');assert.equal(freckles,'none');
+  assert.deepEqual(normalizeAvatarDesign(legacy),DEFAULT_AVATAR_DESIGN);
+  for(const glasses of AVATAR_OPTIONS.glasses)for(const freckles of AVATAR_OPTIONS.freckles) {
+    const d=normalizeAvatarDesign({...legacy,glasses,freckles,hairStyle:'curls',topStyle:'vest',faceLines:'defined',mouthStyle:'grin'});
+    assert.deepEqual(normalizeAvatarDesign(JSON.parse(JSON.stringify(d))),d);
+    const model=createAvatarModel(d);
+    validGeometry(model);
+    assert.equal(model.stats.draws,1);
+    assert.ok(model.stats.triangles<=AVATAR_BUDGET.triangles);
+    model.dispose();
+  }
+});
+
 test('All 810 appearance silhouettes fit one draw and the 5k near budget with valid GPU skinning',()=>{
   let maximum=0,minHeight=Infinity,maxHeight=0,maxBytes=0;
   for(const hairStyle of AVATAR_OPTIONS.hairStyle)for(const eyeStyle of AVATAR_OPTIONS.eyeStyle)for(const mouthStyle of AVATAR_OPTIONS.mouthStyle)for(const topStyle of AVATAR_OPTIONS.topStyle)for(const bottomStyle of AVATAR_OPTIONS.bottomStyle)for(const faceLines of AVATAR_OPTIONS.faceLines){

@@ -1,3 +1,5 @@
+import { createPacificGrove } from './mapStudy/pacificGrove';
+import { groveFootprint } from './mapStudy/groveTerrain';
 import { createEcologyLayer } from './mapStudy/ecologyLayer';
 import { createCaledoniaLabels } from './mapStudy/caledoniaLabels';
 import { createCaledoniaArea, caledoniaFootprint, CALEDONIA_BUILDING_IDS } from './mapStudy/caledonia';
@@ -18,7 +20,8 @@ import { createMuseumLabels } from './mapStudy/museumLabels';
 import { createMuseumArea } from './mapStudy/museum';
 import { MUSEUM_ROOMS, MUSEUM_SITE } from '../data/pacificGroveMuseum';
 import type { MuseumView } from '../models/locations/pacificGroveMuseum';
-import { splitSegmentAtPolygon } from './mapStudy/clip';
+import west from '../data/pacific-grove-west.json';
+import { type MapPoint, splitSegmentAtPolygon } from './mapStudy/clip';
 import { createBayRegion, BAY_REGION } from './mapStudy/bayRegion';
 import { createBayPlaces } from './mapStudy/bayPlaces';
 import { createWorldConditionsLayer } from './mapStudy/worldConditionsLayer';
@@ -43,7 +46,7 @@ function shape(rings:GeoPoint[][],origin:GeoPoint){
 }
 export async function createMapStudy(host:HTMLElement){
   const abort=new AbortController();let active=true,disposed=false;
-  host.innerHTML=`<div class="map-canvas"></div><div class="map-tools"><h1>Monterey Bay · map study</h1><p class="map-status" role="status">Loading local OSM data…</p><div class="map-buttons"><button data-view="overview" aria-pressed="true">Overview</button><button data-view="local" aria-pressed="false">Local study</button><button data-view="top" aria-pressed="false">Top view</button><button data-view="close" aria-pressed="false">Aquarium</button><button data-view="park" aria-pressed="false">Lovers Point</button><button data-view="caledonia" aria-pressed="false">Caledonia Park · top view</button><button data-view="museum" aria-pressed="false">Natural History Museum</button><button data-view="waterfront" aria-pressed="false">Waterfront extension</button></div><details id="map-museum-tools"><summary>Museum study</summary><label>View <select id="map-museum-floor"><option value="exterior">Exterior</option><option value="ground">Ground floor cutaway</option><option value="upper">Mezzanine cutaway</option></select></label><label>Focus <select id="map-museum-room"><option value="all">Whole site</option>${MUSEUM_ROOMS.filter(r=>!['services','family','passage','workshop'].includes(r.id)).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}<option value="garden">Native Plant Garden</option></select></label><label><input id="map-museum-plan" type="checkbox"> Plan view</label><label><input id="map-museum-labels" type="checkbox" checked> Room labels</label><p>Room layout follows the museum’s public plans; dimensions and display positions are approximate. <a href="${MUSEUM_SITE.sources.access}" target="_blank" rel="noopener">Floor plans ↗</a></p></details><label><input id="map-seafloor" type="checkbox"> Show regional seafloor</label><label><input id="map-park" type="checkbox" checked> Detailed park &amp; waterfront</label><label>Regional buildings <select id="map-display"><option value="mass">Building massing</option><option value="flat">Footprints</option></select></label><label><input id="map-estimates" type="checkbox" checked> Include estimated heights</label><label><input id="map-wire" type="checkbox"> Wireframe</label><label><input id="map-roads" type="checkbox" checked> Regional roads &amp; paths</label><label><input id="map-boundary" type="checkbox" checked> Original local study boundary</label><details><summary>Data limits &amp; game options</summary><p>Mapped footprints and coastline. Gold buildings have height tags; seafoam uses floor counts × 3 m; muted buildings assume 6 m. The detailed Lovers Point patch reuses the gym’s USGS terrain, mapped beaches and photo-informed scenery at metre scale. Caledonia Park adds a mapped basketball court, playground areas and surrounding streets to the west, with photo-informed furniture and estimated grading. The waterfront extension continues southeast toward the Aquarium using cached OSM routes and USGS terrain. Heights, roofs and planting remain estimates; the full bay uses cached USGS regional terrain, NOAA-derived shoreline, major highways and sourced place points. Seafloor mode shows coarse NOAA ETOPO1 relief. The original local building study retains its comparison plane, with a 600 m terrain transition.</p><p>Regional controls also include extra map footprints touching the park; their floors are raised above the DEM with inferred foundations. The original park buildings keep their authored style. Turn the patch off to compare the original map. There is no surveyed seabed or calibrated live waterline. The outline is your proposed game area, not a legal boundary.</p></details><p class="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL · local OSM snapshots · Regional data retrieved Oct 25, 2026 · USGS 3DEP / GNIS / highways · NOAA / CA CDT shoreline · NOAA ETOPO1</p></div><p class="map-legend">Gold: height tag · Seafoam: floor estimate · Muted: 6 m estimate · Coral: proposed boundary<br>Drag to orbit · right-drag / two-finger drag to pan · scroll / pinch to zoom · arrows / + / − / Home when focused</p>`;
+  host.innerHTML=`<div class="map-canvas"></div><div class="map-tools"><h1>Monterey Bay · map study</h1><p class="map-status" role="status">Loading local OSM data…</p><div class="map-buttons"><button data-view="overview" aria-pressed="true">Overview</button><button data-view="local" aria-pressed="false">Local study</button><button data-view="top" aria-pressed="false">Top view</button><button data-view="close" aria-pressed="false">Aquarium</button><button data-view="park" aria-pressed="false">Lovers Point</button><button data-view="caledonia" aria-pressed="false">Caledonia Park · top view</button><button data-view="downtown" aria-pressed="false">Downtown Pacific Grove</button><button data-view="sanctuary" aria-pressed="false">Monarch Sanctuary</button><button data-view="museum" aria-pressed="false">Natural History Museum</button><button data-view="waterfront" aria-pressed="false">Waterfront extension</button></div><details id="map-museum-tools"><summary>Museum study</summary><label>View <select id="map-museum-floor"><option value="exterior">Exterior</option><option value="ground">Ground floor cutaway</option><option value="upper">Mezzanine cutaway</option></select></label><label>Focus <select id="map-museum-room"><option value="all">Whole site</option>${MUSEUM_ROOMS.filter(r=>!['services','family','passage','workshop'].includes(r.id)).map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}<option value="garden">Native Plant Garden</option></select></label><label><input id="map-museum-plan" type="checkbox"> Plan view</label><label><input id="map-museum-labels" type="checkbox" checked> Room labels</label><p>Room layout follows the museum’s public plans; dimensions and display positions are approximate. <a href="${MUSEUM_SITE.sources.access}" target="_blank" rel="noopener">Floor plans ↗</a></p></details><label><input id="map-seafloor" type="checkbox"> Show regional seafloor</label><label><input id="map-park" type="checkbox" checked> Detailed park &amp; waterfront</label><label>Regional buildings <select id="map-display"><option value="mass">Building massing</option><option value="flat">Footprints</option></select></label><label><input id="map-estimates" type="checkbox" checked> Include estimated heights</label><label><input id="map-wire" type="checkbox"> Wireframe</label><label><input id="map-roads" type="checkbox" checked> Regional roads &amp; paths</label><label><input id="map-boundary" type="checkbox" checked> Original local study boundary</label><details><summary>Data limits &amp; game options</summary><p>Mapped footprints and coastline. Gold buildings have height tags; seafoam uses floor counts × 3 m; muted buildings assume 6 m. The detailed Lovers Point patch reuses the gym’s USGS terrain, mapped beaches and photo-informed scenery at metre scale. Caledonia Park adds a mapped basketball court, playground areas and surrounding streets to the west, with photo-informed furniture and estimated grading. The waterfront extension continues southeast toward the Aquarium using cached OSM routes and USGS terrain. Heights, roofs and planting remain estimates; the full bay uses cached USGS regional terrain, NOAA-derived shoreline, major highways and sourced place points. Seafloor mode shows coarse NOAA ETOPO1 relief. The original local building study retains its comparison plane, with a 600 m terrain transition.</p><p>Regional controls also include extra map footprints touching the park; their floors are raised above the DEM with inferred foundations. The original park buildings keep their authored style. Turn the patch off to compare the original map. There is no surveyed seabed or calibrated live waterline. The outline is your proposed game area, not a legal boundary.</p></details><p class="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL · local OSM snapshots · Regional data retrieved Oct 25, 2026 · USGS 3DEP / GNIS / highways · NOAA / CA CDT shoreline · NOAA ETOPO1</p></div><p class="map-legend">Gold: height tag · Seafoam: floor estimate · Muted: 6 m estimate · Coral: proposed boundary<br>Drag to orbit · right-drag / two-finger drag to pan · scroll / pinch to zoom · arrows / + / − / Home when focused</p>`;
   const status=host.querySelector<HTMLElement>('.map-status')!;
   const response=await fetch(new URL('../data/monterey-map.json',import.meta.url));if(!response.ok)throw Error('Could not load the local map data');
   const data=await response.json() as MapData;
@@ -51,7 +54,10 @@ export async function createMapStudy(host:HTMLElement){
   const sw=project([data.bounds[0],data.bounds[1]],origin),ne=project([data.bounds[2],data.bounds[3]],origin);
   const width=ne.x-sw.x,depth=ne.y-sw.y;
   const parkFootprint=loversPointFootprint(origin),park=createLoversPointArea(origin),waterfront=createWaterfrontArea(origin),museum=createMuseumArea(origin),coastFootprint=waterfrontFootprint(origin),caledonia=createCaledoniaArea(origin),caledoniaMask=caledoniaFootprint(origin);
-  const bay=createBayRegion(origin,[parkFootprint,coastFootprint,caledoniaMask],[sw.x,-ne.y,ne.x,-sw.y]);
+  const grove=createPacificGrove(origin);
+  const districtMasks=[parkFootprint,coastFootprint,caledoniaMask,groveFootprint(origin)];
+  const westBuildingIds=new Set(west.buildings.map(b=>'way/'+b.id));
+  const bay=createBayRegion(origin,districtMasks,[sw.x,-ne.y,ne.x,-sw.y]);
   const baySize=bay.bounds.getSize(new Vector3());
   const lod=createLodController();
   const detail=document.createElement('label');detail.innerHTML='Detail <select id="map-lod"><option value="auto">Auto · distance</option><option value="near">Near · LOD 0</option><option value="mid">Mid · LOD 1</option><option value="far">Far · LOD 2</option></select>';
@@ -61,7 +67,7 @@ export async function createMapStudy(host:HTMLElement){
   const scene=new Scene();scene.background=new Color('#163c43');
   scene.add(new HemisphereLight(STYLE.sky.color,STYLE.sky.ground,STYLE.sky.intensity));
   const sun=new DirectionalLight(STYLE.sun.color,STYLE.sun.intensity);sun.position.copy(STYLE.sun.direction).multiplyScalar(2000);scene.add(sun);
-  const root=new Group();scene.add(root);root.add(caledonia.root,bay.root,park.root,waterfront.root,museum.root);
+  const root=new Group();scene.add(root);root.add(grove.root,caledonia.root,bay.root,park.root,waterfront.root,museum.root);
   const ground=new Mesh(new PlaneGeometry(width,depth),createToonMaterial({color:'#264e50',rim:false}));ground.rotation.x=-Math.PI/2;ground.position.y=-4;root.add(ground);
   const footprintRoot=new Group(),massRoot=new Group();root.add(footprintRoot,massRoot);
   const replacedFlat=new Group(),replacedMass=new Group();footprintRoot.add(replacedFlat);massRoot.add(replacedMass);
@@ -71,7 +77,7 @@ export async function createMapStudy(host:HTMLElement){
   const heights=[0,0,0],meshes:Mesh[]=[];
   const groups:Record<string,{basis:string;replaced:boolean;raised?:boolean;flat:BufferGeometry[];mass:BufferGeometry[];foundations?:BufferGeometry[]}>={};
   for(const b of data.buildings){
-    const s=shape(b.rings,origin),h=buildingHeight(b.tags),detailed=replacedBuildingIds.has(b.id)||WATERFRONT_BUILDING_IDS.has(b.id)||CALEDONIA_BUILDING_IDS.has(b.id);
+    const s=shape(b.rings,origin),h=buildingHeight(b.tags),detailed=replacedBuildingIds.has(b.id)||WATERFRONT_BUILDING_IDS.has(b.id)||CALEDONIA_BUILDING_IDS.has(b.id)||westBuildingIds.has(b.id);
     // Other source footprints can cross the elevated patch. Keep h unchanged,
     // raise their level floor and support it with an explicitly inferred foundation.
     const elevation=detailed?null:resolveParkBuildingElevation(b.rings);
@@ -110,9 +116,15 @@ export async function createMapStudy(host:HTMLElement){
       // Keep downloaded ways extending beyond the rectangular study out of the preview.
       if(Math.abs(a.x)>width/2+.001||Math.abs(a.y)>depth/2+.001||Math.abs(b.x)>width/2+.001||Math.abs(b.y)>depth/2+.001)continue;
       if(replacePark){
-        const pieces=splitSegmentAtPolygon([a.x,-a.y],[b.x,-b.y],parkFootprint);
-        for(const [start,end]of pieces.outside){const region=splitSegmentAtPolygon(start,end,coastFootprint);for(const [a,b]of region.outside){const district=splitSegmentAtPolygon(a,b,caledoniaMask);for(const [u,v]of district.outside)positions.push(u[0],y,u[1],v[0],y,v[1]);for(const [u,v]of district.inside)covered.push(u[0],y,u[1],v[0],y,v[1]);}for(const [a,b]of region.inside)covered.push(a[0],y,a[1],b[0],y,b[1]);}
-        for(const [start,end]of pieces.inside)covered.push(start[0],y,start[1],end[0],y,end[1]);
+        let spans: [MapPoint,MapPoint][]=[[[a.x,-a.y],[b.x,-b.y]]];
+        for(const mask of districtMasks) {
+          spans=spans.flatMap(([start,end])=>{
+            const pieces=splitSegmentAtPolygon(start,end,mask);
+            for(const [u,v] of pieces.inside) covered.push(u[0],y,u[1],v[0],y,v[1]);
+            return pieces.outside;
+          });
+        }
+        for(const [u,v] of spans) positions.push(u[0],y,u[1],v[0],y,v[1]);
       }else positions.push(a.x,y,-a.y,b.x,y,-b.y);
     }
     const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(positions,3));
@@ -150,12 +162,23 @@ export async function createMapStudy(host:HTMLElement){
       camera.setViewOffset(mount.clientWidth,mount.clientHeight,narrow?0:-inset/2,narrow?-inset/2:0,mount.clientWidth,mount.clientHeight);
       controls.maxDistance=350000;controls.minDistance=25;camera.near=Math.max(2,distance/12000);camera.far=Math.max(20000,distance*4);
       camera.position.copy(target).add((next==='top'?new Vector3(0,1,.00001):new Vector3(.12,1,.52)).normalize().multiplyScalar(distance));camera.updateProjectionMatrix();
+    }else if(next==='downtown'||next==='sanctuary'){
+      grove.root.visible=caledonia.root.visible=park.root.visible=waterfront.root.visible=museum.root.visible=true;
+      bay.setDetailed(true);host.querySelector<HTMLInputElement>('#map-park')!.checked=true;
+      replacedFlat.visible=replacedMass.visible=false;
+      raisedFlat.visible=raisedMass.visible=true;
+      coveredLines.forEach(line=>line.visible=false);
+      controls.target.copy(grove.stop(next));
+      if(next==='sanctuary') controls.target.add(new Vector3(-32,0,-43));
+      const distance=(next==='sanctuary'?176:265)/Math.min(1,camera.aspect);
+      camera.position.copy(controls.target).addScaledVector(new Vector3(.4,1,.65),distance);
+      controls.minDistance=4; camera.near=.25; camera.updateProjectionMatrix();
     }else if(next==='caledonia'){
-      caledonia.root.visible=park.root.visible=waterfront.root.visible=museum.root.visible=true;bay.setDetailed(true);host.querySelector<HTMLInputElement>('#map-park')!.checked=true;replacedFlat.visible=replacedMass.visible=false;raisedFlat.visible=raisedMass.visible=true;coveredLines.forEach(l=>l.visible=false);
+      grove.root.visible=caledonia.root.visible=park.root.visible=waterfront.root.visible=museum.root.visible=true;bay.setDetailed(true);host.querySelector<HTMLInputElement>('#map-park')!.checked=true;replacedFlat.visible=replacedMass.visible=false;raisedFlat.visible=raisedMass.visible=true;coveredLines.forEach(l=>l.visible=false);
       controls.target.copy(caledonia.center);const distance=Math.max(350,200/camera.aspect)/(2*Math.tan(camera.fov*Math.PI/360));
       camera.position.copy(controls.target).add(new Vector3(0,distance,.001));controls.minDistance=10;camera.near=.5;camera.updateProjectionMatrix();
     }else if(next==='museum'){
-      caledonia.root.visible=park.root.visible=waterfront.root.visible=museum.root.visible=true;bay.setDetailed(true);host.querySelector<HTMLInputElement>('#map-park')!.checked=true;replacedFlat.visible=replacedMass.visible=false;raisedFlat.visible=raisedMass.visible=true;coveredLines.forEach(l=>l.visible=false);
+      grove.root.visible=caledonia.root.visible=park.root.visible=waterfront.root.visible=museum.root.visible=true;bay.setDetailed(true);host.querySelector<HTMLInputElement>('#map-park')!.checked=true;replacedFlat.visible=replacedMass.visible=false;raisedFlat.visible=raisedMass.visible=true;coveredLines.forEach(l=>l.visible=false);
       const mode=host.querySelector<HTMLSelectElement>('#map-museum-floor')!.value as MuseumView,room=host.querySelector<HTMLSelectElement>('#map-museum-room')!.value;museum.setView(mode);
       controls.target.copy(museum.point(19,18,2));let span=53;
       const selected=MUSEUM_ROOMS.find(r=>r.id===room);if(selected){const [x0,z0,x1,z1]=selected.rect;controls.target.copy(museum.point((x0+x1)/2,(z0+z1)/2,1));span=Math.max(x1-x0,z1-z0)+6;}else if(room==='garden'){controls.target.copy(museum.point(12,32,1));span=29;}
@@ -209,7 +232,10 @@ export async function createMapStudy(host:HTMLElement){
   status.textContent=`${(baySize.x/1000).toFixed(1)} × ${(baySize.z/1000).toFixed(1)} km bay overview · ${BAY_REGION.places.length} places\n${data.buildings.length.toLocaleString()} local building parts · ${(width/1000).toFixed(2)} × ${(depth/1000).toFixed(2)} km\n${heights[0]} height tags · ${heights[1]} floor estimates · ${heights[2]} defaults`;
   const baseStatus=status.textContent;
   bayPlaces=createBayPlaces(host,mount,camera,bay,id=>setView('bay:'+id));
-  function updateStats(){const current=footprintRoot.visible?footprintRoot:massRoot;let triangles=0,batches=0;current.traverseVisible(o=>{if(o instanceof Mesh){triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;batches++;}});status.textContent=baseStatus+`\n${triangles.toLocaleString()} regional building triangles · ${batches} batches${park.root.visible?' · detailed park':''}`;}
+  function updateStats(){const current=footprintRoot.visible?footprintRoot:massRoot;let triangles=0,batches=0;current.traverseVisible(o=>{if(o instanceof Mesh){triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3;batches++;}});const district=grove.root.visible&&(view==='downtown'||view==='sanctuary')
+    ? 'West extension · '+west.buildings.length.toLocaleString()+' building parts · '+west.roads.length+' street and trail segments'
+    : baseStatus;
+    status.textContent=district+`\n${triangles.toLocaleString()} regional building triangles · ${batches} batches${park.root.visible?' · detailed park':''}`;}
   updateStats();
   interior=createAquariumInterior(host,data,origin,camera,controls,draw,value=>{root.visible=!value;if(value){camera.clearViewOffset();camera.far=2000;camera.updateProjectionMatrix();}feeds?.setMapVisible(!value);conditions?.setMapVisible(!value);ecology?.setMapVisible(!value);conditions?.setActive(active&&!value);host.querySelector(value?'.aquarium-tools':'.map-tools')!.append(lodPanel);resize();});
   scene.add(interior.root);
@@ -221,7 +247,7 @@ export async function createMapStudy(host:HTMLElement){
   const on=(id:string,fn:()=>void)=>host.querySelector('#'+id)!.addEventListener('change',fn,{signal:abort.signal});
   const checked=(id:string)=>(host.querySelector('#'+id) as HTMLInputElement).checked;
   on('map-seafloor',()=>{const show=checked('map-seafloor');bay.setSeafloor(show);ground.visible=!show;boundaryFill.visible=checked('map-boundary')&&!show;draw();});
-  on('map-park',()=>{const show=checked('map-park');bay.setDetailed(show);caledonia.root.visible=museum.root.visible=waterfront.root.visible=park.root.visible=raisedFlat.visible=raisedMass.visible=show;replacedFlat.visible=replacedMass.visible=!show;coveredLines.forEach(line=>line.visible=!show);updateStats();draw();});
+  on('map-park',()=>{const show=checked('map-park');bay.setDetailed(show);grove.root.visible=caledonia.root.visible=museum.root.visible=waterfront.root.visible=park.root.visible=raisedFlat.visible=raisedMass.visible=show;replacedFlat.visible=replacedMass.visible=!show;coveredLines.forEach(line=>line.visible=!show);updateStats();draw();});
   on('map-display',()=>{const flat=(host.querySelector('#map-display') as HTMLSelectElement).value==='flat';footprintRoot.visible=flat;massRoot.visible=!flat;updateStats();draw();});
   on('map-estimates',()=>{meshes.forEach(m=>{m.visible=m.userData.basis==='height'||checked('map-estimates');});updateStats();draw();});
   on('map-wire',()=>{meshes.forEach(m=>{const material=m.material as MeshToonNodeMaterial;material.wireframe=checked('map-wire');material.needsUpdate=true;});draw();});
@@ -242,5 +268,5 @@ export async function createMapStudy(host:HTMLElement){
   else if(new URLSearchParams(location.search).has('feeds')){feeds.open();feeds.frameAll();}
   else if(new URLSearchParams(location.search).has('park'))setView('park');
   if(new URLSearchParams(location.search).has('conditions'))conditions.open();
-  return {data,scene,renderer,camera,interior,feeds,conditions,ecology,park,waterfront,museum,caledonia,bay,lod,get renderedFrames(){return renderedFrames;},setActive(value:boolean){active=value;conditions?.setActive(value&&!interior?.enabled);if(active)resize();},dispose(){disposed=true;abort.abort();observer.disconnect();controls.dispose();lod.dispose();ecology?.dispose();conditions?.dispose();feeds?.dispose();bayPlaces?.dispose();museumLabels.dispose();caledoniaLabels.dispose();interior?.dispose();park.dispose();caledonia.dispose();waterfront.dispose();museum.dispose();bay.dispose();root.traverse(o=>{if(o instanceof Mesh||o instanceof LineSegments){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();host.innerHTML='';}};
+  return {data,scene,renderer,camera,interior,feeds,conditions,ecology,park,waterfront,museum,caledonia,grove,bay,lod,get renderedFrames(){return renderedFrames;},setActive(value:boolean){active=value;conditions?.setActive(value&&!interior?.enabled);if(active)resize();},dispose(){disposed=true;abort.abort();observer.disconnect();controls.dispose();lod.dispose();ecology?.dispose();conditions?.dispose();feeds?.dispose();bayPlaces?.dispose();museumLabels.dispose();caledoniaLabels.dispose();interior?.dispose();park.dispose();grove.dispose();caledonia.dispose();waterfront.dispose();museum.dispose();bay.dispose();root.traverse(o=>{if(o instanceof Mesh||o instanceof LineSegments){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});renderer.dispose();host.innerHTML='';}};
 }

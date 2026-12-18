@@ -1,3 +1,4 @@
+import { groveFootprint, inGrove } from '../mapStudy/groveTerrain';
 import { caledoniaFootprint, inCaledonia } from '../mapStudy/caledonia';
 /** The coarse bay map is a separate Gym owner so park construction and physics stay local. */
 import { createBayRegion, BAY_REGION, sampleRegionalGrid } from '../mapStudy/bayRegion';
@@ -10,10 +11,10 @@ const REGIONAL_WATER_LEVEL = -.3;
 
 export function createGymBayExtension(gym: ReturnType<typeof createTestingGym>) {
   const origin = GYM_GEOGRAPHY.origin;
-  const region = createBayRegion(origin, [loversPointFootprint(origin), waterfrontFootprint(origin), caledoniaFootprint(origin)]);
+  const region = createBayRegion(origin, [loversPointFootprint(origin), waterfrontFootprint(origin), caledoniaFootprint(origin), groveFootprint(origin)]);
   region.root.name = 'Testing Gym · Monterey Bay regional map';
   const local = gym.flightBounds;
-  const inLocalStudy = (x: number, z: number) => inCaledonia(x,z) || (x >= -140 && x <= local.maxX && z >= local.minZ && z <= local.maxZ);
+  const inLocalStudy = (x: number, z: number) => inGrove(x,z) || inCaledonia(x,z) || (x >= -140 && x <= local.maxX && z >= local.minZ && z <= local.maxZ);
   const sourcePoint = (x: number, z: number): [number, number] => [
     origin[0] + x * RADIANS_PER_METRE / Math.cos(origin[1] * Math.PI / 180),
     origin[1] - z * RADIANS_PER_METRE,

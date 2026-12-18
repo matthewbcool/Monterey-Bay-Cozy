@@ -4,6 +4,10 @@ The **Avatars** tab now creates original coastal characters, and **Testing Gym**
 
 ## Create, dress and save
 
+Open **Face** for round tortoiseshell or square teal frames and light or bold freckles. **Face close-up** and **Full body** switch the preview framing. Six color controls accept custom colors alongside preset swatches. Older recipes load with no glasses or freckles. Gear keeps its own face covering, and the saved look returns when you remove it.
+
+Use [Downtown Pacific Grove and Monarch Sanctuary](pacific-grove-west.md) to test your character on sloped streets and gravel paths.
+
 The creator offers height and build sliders, eight skin tones, five hairstyles, three eye shapes, two expressions, optional face lines, hair/eye colors, and separate top, bottom and shoe colors. Tops include a tee, hoodie and fishing vest; bottoms include shorts, trousers and a skirt. Every combination is available without gender restrictions. A downloaded/imported recipe can retain a custom opaque hex color; the UI shows its current swatch.
 
 **You → Height & build** offers a **1.20–1.80 m** nominal height slider in 1 cm steps and a **0.80–1.25** body-width/depth slider in 0.01 steps. Build keeps the head, face and hair proportions intact. **Reset size** returns to 1.45 m and the original build, keeping the rest of the design. Height is an artistic reference: hair may extend above it. Native range controls work with touch and keyboard arrows, Home and End. The preview keeps a common viewing distance, so the height difference remains visible. `heightMeters` is the nominal height; `bodyBuild` is the body width/depth multiplier.
@@ -81,12 +85,12 @@ See the swimming review (historical authoring evidence omitted from this public 
 | Item | Current measurement | Ceiling / policy |
 | --- | --- | --- |
 | Avatar color pass | **1 draw, 1 material** | 1 draw for the core avatar; equipment and scene contact are separate |
-| Avatar Near geometry | Default **3,453 triangles**; maximum **4,270** over 810 appearance combinations; scuba gear **3,912** default / **3,994** maximum | 5,000 triangles maximum |
+| Avatar Near geometry | Default **3,453 triangles**; **4,270** across 810 base combinations plus up to **304** for frames and **60** for freckles; scuba gear **3,912** default / **3,994** before optional freckles | 5,000 triangles maximum |
 | Default Mid / Far geometry | **1,720 / 684 triangles**, still 1 draw | Shared projected-size LOD; forced close views are for inspection |
 | Avatar image maps | **0**, no image downloads | Vertex colors and shared toon response |
 | Skinning | **17 bones**, 1,088-byte bone matrix array | No per-frame geometry rebuild or vertex upload |
 | Default geometry | **135,918 bytes** Near; **235,242 bytes** including Mid/Far | Typed-array storage, not total heap or driver memory |
-| Worst Near geometry | **170,760 bytes** over 810 appearance combinations | Includes skin, color, normal and index attributes |
+| Worst Near geometry | **170,760 bytes** across 810 base combinations plus up to **16,704 bytes** for frames and freckles | Includes skin, color, normal and index attributes |
 | Default design | **307 bytes** as compact appearance JSON | File wrapper/formatting and saved-record metadata add bytes |
 | Gym source scene | [Current world draw, triangle and storage measurements](testing-gym-geography.md) | Scene costs are separate from the avatar, sky and renderer overhead; terrain refinements have their own budget checks |
 

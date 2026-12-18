@@ -2,7 +2,7 @@ import { Object3D, Vector3 } from 'three';
 
 export type GymPoint = readonly [number, number];
 export interface GymBounds { minX: number; maxX: number; minZ: number; maxZ: number; /** Authored playable land outline, X/Z metres. */ walkable?: readonly GymPoint[] }
-export type GymCollider = { kind: 'circle'; x: number; z: number; radius: number } | { kind: 'box'; minX: number; maxX: number; minZ: number; maxZ: number; /** Exact footprint inside the broad-phase box. */ footprint?: readonly GymPoint[]; /** Absolute visible top for suit collision. */ top?: number };
+export type GymCollider = { kind: 'circle'; x: number; z: number; radius: number } | { kind: 'box'; fixed?: boolean; minX: number; maxX: number; minZ: number; maxZ: number; /** Exact footprint inside the broad-phase box. */ footprint?: readonly GymPoint[]; /** Absolute visible top for suit collision. */ top?: number };
 /** Plain, serializable intent for one step. `jump` is the held button state; the controller
  * detects presses itself, so a replayed or networked input stream yields the same result. */
 export interface AvatarInput { x: number; z: number; run: boolean; jump?: boolean; /** Held while swimming to descend; `jump` held swims up. */ dive?: boolean }
@@ -84,6 +84,45 @@ export interface AvatarControllerState {
   diveDepth?: number;
 }
 export interface AvatarControllerBody { radius: number; swimDepth: number; swimImmersion: number }
+/** Index fixed building footprints once. Gates and moving hulls stay live. */
+export function nearbySolids(colliders:readonly GymCollider[], radius:number) {
+  if(colliders.length<128) return () => colliders;
+  let count=colliders.length;
+  let query=indexSolids(colliders,radius);
+  return (x:number,z:number) => {
+    // Picking up or returning the rod changes the collider list in place.
+    if(count!==colliders.length) {
+      count=colliders.length;
+      query=indexSolids(colliders,radius);
+    }
+    return query(x,z);
+  };
+}
+
+function indexSolids(colliders:readonly GymCollider[], radius:number) {
+  const live:GymCollider[]=[], cells=new Map<string,GymCollider[]>();
+  const cell=(v:number)=>Math.floor(v/48);
+  for(const c of colliders) {
+    if(c.kind!=='box'||!c.fixed) { live.push(c);continue; }
+    for(let i=cell(c.minX-radius);i<=cell(c.maxX+radius);i++)
+      for(let j=cell(c.minZ-radius);j<=cell(c.maxZ+radius);j++) {
+        const key=i+','+j;
+        if(!cells.has(key)) cells.set(key,[]);
+        cells.get(key)!.push(c);
+      }
+  }
+  let previous='', candidates=live;
+  return (x:number,z:number) => {
+    const key=cell(x)+','+cell(z);
+    if(key!==previous) {
+      previous=key;
+      const local=cells.get(key);
+      candidates=local?live.concat(local):live;
+    }
+    return candidates;
+  };
+}
+
 export interface AvatarControllerOptions {
   root: Object3D; spawn: Vector3; bounds: GymBounds; colliders: readonly GymCollider[];
   groundHeight?: (x: number, z: number) => number; water?: AvatarWater; state?: AvatarControllerState;
@@ -110,6 +149,7 @@ export function createAvatarController({ root, spawn, bounds, colliders, groundH
   // Invalid external dimensions fall back independently; speed and breath stay fair.
   const positive = (value: number | undefined, fallback: number) => value !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
   const radius = positive(body?.radius, AVATAR_MOVEMENT.radius);
+  const nearby = nearbySolids(colliders,radius);
   const swimDepth = positive(body?.swimDepth, AVATAR_SWIMMING.depth);
   const swimImmersion = positive(body?.swimImmersion, AVATAR_SWIMMING.immersion);
   const origin = spawn.clone(), safe = spawn.clone();
@@ -127,17 +167,17 @@ export function createAvatarController({ root, spawn, bounds, colliders, groundH
     return y !== undefined && Number.isFinite(y) && surface !== undefined && Number.isFinite(surface) ? Math.max(0, surface - y) : 0;
   }
   function onLand(x: number, z: number) {
-    if (!wet) return canStandAt(x, z, bounds, colliders, radius);
+    if (!wet) return canStandAt(x, z, bounds, nearby(x,z), radius);
     // The capsule can straddle a shared beach edge. Its centre must still belong
     // to mapped land or actual water; an absent water sample never opens a void.
-    return canStandAt(x, z, landBox, colliders, radius) && (!bounds.walkable || insidePolygon(x, z, bounds.walkable));
+    return canStandAt(x, z, landBox, nearby(x,z), radius) && (!bounds.walkable || insidePolygon(x, z, bounds.walkable));
   }
   function canOccupy(x: number, z: number) {
     if (groundHeight && !Number.isFinite(floor(x, z))) return false;
-    return surfaceAt(x, z) !== undefined && wet ? canStandAt(x, z, wet.bounds, colliders, radius) : onLand(x, z);
+    return surfaceAt(x, z) !== undefined && wet ? canStandAt(x, z, wet.bounds, nearby(x,z), radius) : onLand(x, z);
   }
   function safeGround(x: number, z: number) {
-    return (!groundHeight || Number.isFinite(floor(x, z))) && depth(x, z) === 0 && canStandAt(x, z, bounds, colliders, radius);
+    return (!groundHeight || Number.isFinite(floor(x, z))) && depth(x, z) === 0 && canStandAt(x, z, bounds, nearby(x,z), radius);
   }
   function rememberSafe() {
     if (!safeGround(root.position.x, root.position.z)) return false;
